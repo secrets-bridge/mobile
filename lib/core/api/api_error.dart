@@ -22,7 +22,15 @@ class ApiError implements Exception {
 
   bool get isNetwork => status == null;
   bool get unauthorized => status == 401 && !stepUp;
+
+  /// Rate limited; the api's Retry-After is in the headers it dropped,
+  /// so callers just ask the user to wait.
+  bool get rateLimited => status == 429;
   bool get mfaEnrollmentRequired => status == 412 && code == 'mfa_enrollment_required';
+
+  /// The factor was flagged as compromised; the api revoked every
+  /// session of this user.
+  bool get factorCompromised => status == 401 && message == 'factor compromised';
 
   /// Text to show the user: the api's message, with its status for
   /// anything but a network failure.

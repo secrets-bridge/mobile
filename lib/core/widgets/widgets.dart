@@ -35,11 +35,14 @@ extension ToneColors on Tone {
   };
 }
 
-/// A square glyph in the tone's colour, then the status word.
+/// A square glyph in the tone's colour, then the status word. Hollow
+/// for states still in motion (pending) or set aside (cancelled), solid
+/// for outcomes, as in the console.
 class StatusWord extends StatelessWidget {
-  const StatusWord(this.word, this.tone, {super.key});
+  const StatusWord(this.word, this.tone, {super.key, this.hollow = false});
   final String word;
   final Tone tone;
+  final bool hollow;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +50,14 @@ class StatusWord extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 8, height: 8, color: tone.fg(c)),
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: hollow ? null : tone.fg(c),
+            border: hollow ? Border.all(color: tone.fg(c), width: 2) : null,
+          ),
+        ),
         const SizedBox(width: 6),
         Text(word, style: Theme.of(context).textTheme.labelMedium),
       ],

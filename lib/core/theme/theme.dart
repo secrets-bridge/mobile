@@ -135,5 +135,17 @@ ThemeData sbTheme(Brightness brightness) {
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: square),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll(square),
+        side: WidgetStatePropertyAll(BorderSide(color: c.border)),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accentSoft : c.surface,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accent : c.ink),
+        textStyle: WidgetStatePropertyAll(text.labelLarge),
+        visualDensity: VisualDensity.compact,
+      ),
+    ),
   );
 }

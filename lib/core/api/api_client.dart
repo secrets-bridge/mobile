@@ -100,10 +100,15 @@ class ApiClient {
     final wwwAuth = (res.headers.value('www-authenticate') ?? '').toLowerCase();
     final stepUp = status == 401 && wwwAuth.contains('step-up');
     final message = (body?['message'] ?? body?['error'] ?? 'HTTP $status').toString();
+    // Most handlers send the code itself as `error` (step_up_required,
+    // mfa_enrollment_required, out_of_scope_project); newer ones send
+    // `error_code` beside a sentence.
+    final errorText = body?['error']?.toString();
+    final codeFromError = errorText != null && RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(errorText) ? errorText : null;
     final err = ApiError(
       status: status,
       message: message,
-      code: body?['error_code']?.toString() ?? (stepUp ? 'step_up_required' : null),
+      code: body?['error_code']?.toString() ?? codeFromError,
       stepUp: stepUp,
       body: body,
     );

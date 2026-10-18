@@ -51,9 +51,33 @@ class MeTeam {
 }
 
 class MeProject {
-  const MeProject({required this.id, required this.name});
+  const MeProject({required this.id, required this.name, this.environments = const []});
   final String id;
   final String name;
 
-  factory MeProject.fromJson(Map<String, dynamic> j) => MeProject(id: j['id'] as String, name: j['name'] as String);
+  /// Omitted by the api when the project has none.
+  final List<MeEnvironment> environments;
+
+  factory MeProject.fromJson(Map<String, dynamic> j) => MeProject(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    environments: [
+      for (final e in (j['environments'] as List?) ?? const []) MeEnvironment.fromJson(e as Map<String, dynamic>),
+    ],
+  );
+}
+
+class MeEnvironment {
+  const MeEnvironment({required this.id, required this.name, required this.kind});
+  final String id;
+  final String name;
+
+  /// non_prod or prod.
+  final String kind;
+
+  factory MeEnvironment.fromJson(Map<String, dynamic> j) => MeEnvironment(
+    id: j['id'] as String,
+    name: (j['name'] as String?) ?? '',
+    kind: (j['kind'] as String?) ?? 'non_prod',
+  );
 }
