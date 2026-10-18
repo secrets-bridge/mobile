@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.secretsbridge.secrets_bridge_mobile"
+    namespace = "io.secretsbridge.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "io.secretsbridge.secrets_bridge_mobile"
+        applicationId = "io.secretsbridge.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
