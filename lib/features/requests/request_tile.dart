@@ -1,5 +1,5 @@
-// One request in a list: keys first (what is being asked for), then the
-// path, then where and when. Rows separated by rules, not cards.
+// One request in a list, in two lines: what is asked for, then who and
+// where. Everything else is on the request page.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,17 +12,12 @@ import '../../core/widgets/widgets.dart';
 import 'models.dart';
 
 class RequestTile extends ConsumerWidget {
-  const RequestTile(this.r, {super.key, this.trailing, this.waiting = false, this.showNext = false});
+  const RequestTile(this.r, {super.key, this.forApprover = false});
   final AccessRequest r;
 
-  /// Replaces the status word, for example "Decide".
-  final Widget? trailing;
-
-  /// Inbox rows: "waiting 3 h" instead of "3 h ago", plus who asked.
-  final bool waiting;
-
-  /// The requester's own rows: a line saying what the request waits on.
-  final bool showNext;
+  /// Approve rows: who asked and how long it has waited. Otherwise the
+  /// user's own rows: the status and when.
+  final bool forApprover;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,12 +27,12 @@ class RequestTile extends ConsumerWidget {
     final c = context.sb;
     final scope = scopeOf(auth.me, r);
     final st = statusOf(r.status);
-    final keys = r.shownKeys;
+    final who = r.requesterDisplay ?? '';
 
     return InkWell(
       onTap: () => context.push('/r/${r.id}'),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(Sb.pad, 12, Sb.pad, 12),
+        padding: const EdgeInsets.fromLTRB(Sb.pad, 14, Sb.pad, 14),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: c.rule)),
         ),
@@ -47,48 +42,73 @@ class RequestTile extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Expanded(child: RequestWhat(r, style: t.titleSmall!)),
+                const SizedBox(width: 12),
+                if (forApprover)
+                  Text(since(r.createdAt), style: t.bodySmall)
+                else
+                  StatusWord(st.word, st.tone, hollow: st.hollow),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                if (scope.environment.isNotEmpty) ...[
+                  EnvTag(scope.environment, prod: scope.prod),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
-                    keys.isEmpty ? 'All keys' : keys.join(', '),
-                    maxLines: 2,
+                    [
+                      if (forApprover && who.isNotEmpty) who,
+                      if (scope.project.isNotEmpty) scope.project,
+                      if (!forApprover) ago(r.createdAt),
+                    ].join(' · '),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall!.copyWith(fontFamily: Sb.mono, fontSize: 14.5),
+                    style: t.bodySmall!.copyWith(color: c.ink),
                   ),
                 ),
-                const SizedBox(width: 12),
-                trailing ?? StatusWord(st.word, st.tone, hollow: st.hollow),
               ],
             ),
-            if (r.path.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                r.path,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySmall!.copyWith(fontFamily: Sb.mono),
-              ),
-            ],
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(typeLabel(r.type), style: t.labelMedium),
-                if (scope.project.isNotEmpty) Text(scope.project, style: t.bodySmall!.copyWith(color: c.ink)),
-                if (scope.environment.isNotEmpty) EnvTag(scope.environment, prod: scope.prod),
-                if (waiting && (r.requesterDisplay ?? '').isNotEmpty)
-                  Text('by ${r.requesterDisplay}', style: t.bodySmall!.copyWith(color: c.ink)),
-                Text(waiting ? 'waiting ${since(r.createdAt)}' : ago(r.createdAt), style: t.bodySmall),
-              ],
-            ),
-            if (showNext && waitingOn(r).isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(waitingOn(r), style: t.bodySmall!.copyWith(color: c.ink)),
-            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Read DB_PASSWORD +2": the kind of request, then the first key in
+/// monospace and how many more.
+class RequestWhat extends StatelessWidget {
+  const RequestWhat(this.r, {super.key, required this.style});
+  final AccessRequest r;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = r.shownKeys;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '${typeLabel(r.type)} '),
+          if (keys.isEmpty)
+            const TextSpan(text: 'all keys')
+          else
+            TextSpan(
+              text: keys.first,
+              style: TextStyle(fontFamily: Sb.mono, fontSize: style.fontSize! - 0.5),
+            ),
+          if (keys.length > 1)
+            TextSpan(
+              text: ' +${keys.length - 1}',
+              style: TextStyle(color: context.sb.muted, fontWeight: FontWeight.w400),
+            ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
     );
   }
 }

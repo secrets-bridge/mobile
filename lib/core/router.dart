@@ -1,17 +1,18 @@
 // Routes, guarded by the auth state: no control plane → connect,
-// signed out → login, signed in → the tabs.
+// signed out → login, signed in → two tabs, Approve and My requests.
+// Someone who can't approve gets My requests alone, without tabs.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/agents/agents_screen.dart';
+import '../features/approve/approve_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/connect/connect_screen.dart';
-import '../features/inbox/inbox_screen.dart';
+import '../features/requests/new_request_screen.dart';
 import '../features/requests/request_detail_screen.dart';
 import '../features/requests/requests_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/requests/data.dart';
 import 'session/auth.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -20,7 +21,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: '/inbox',
+    initialLocation: '/approve',
     refreshListenable: refresh,
     redirect: (context, state) {
       final loc = state.matchedLocation;
@@ -28,7 +29,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         AuthBooting() => loc == '/boot' ? null : '/boot',
         AuthNeedsServer() => loc == '/connect' ? null : '/connect',
         AuthSignedOut() => loc == '/login' ? null : '/login',
-        AuthSignedIn() => const {'/boot', '/connect', '/login'}.contains(loc) ? '/inbox' : null,
+        AuthSignedIn(:final me) =>
+          const {'/boot', '/connect', '/login'}.contains(loc) || (loc == '/approve' && !me.approves)
+              ? (me.approves ? '/approve' : '/requests')
+              : null,
       };
     },
     routes: [
@@ -39,19 +43,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => _Tabs(shell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/inbox', builder: (_, _) => const InboxScreen())],
+            routes: [GoRoute(path: '/approve', builder: (_, _) => const ApproveScreen())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/requests', builder: (_, _) => const RequestsScreen())],
           ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/agents', builder: (_, _) => const AgentsScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
-          ),
         ],
       ),
+      GoRoute(path: '/new', builder: (_, _) => const NewRequestScreen()),
       // Full screen, over the tabs; also the target for links into a request.
       GoRoute(
         path: '/r/:id',
@@ -68,30 +67,42 @@ class _Boot extends StatelessWidget {
   Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
-class _Tabs extends StatelessWidget {
+class _Tabs extends ConsumerWidget {
   const _Tabs(this.shell);
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: shell,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.inbox_outlined), selectedIcon: Icon(Icons.inbox), label: 'Inbox'),
-        NavigationDestination(
-          icon: Icon(Icons.list_alt_outlined),
-          selectedIcon: Icon(Icons.list_alt),
-          label: 'Requests',
-        ),
-        NavigationDestination(icon: Icon(Icons.dns_outlined), selectedIcon: Icon(Icons.dns), label: 'Agents'),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Settings',
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    if (auth is! AuthSignedIn || !auth.me.approves) return Scaffold(body: shell);
+    final waiting = ref.watch(inboxProvider).value?.items.length ?? 0;
+
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        destinations: [
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: waiting > 0,
+              label: Text('$waiting'),
+              child: const Icon(Icons.fact_check_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: waiting > 0,
+              label: Text('$waiting'),
+              child: const Icon(Icons.fact_check),
+            ),
+            label: 'Approve',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.list_alt_outlined),
+            selectedIcon: Icon(Icons.list_alt),
+            label: 'My requests',
+          ),
+        ],
+      ),
+    );
+  }
 }

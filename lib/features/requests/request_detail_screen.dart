@@ -1,5 +1,6 @@
-// One request: what is asked for, where, by whom and why, the votes so
-// far, the trail, and the decision when it's the user's turn.
+// One request: who wants what and where, why, the approvals so far,
+// and the decision when it's the user's turn. The path, provider and
+// trail sit under "More details".
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,22 +65,23 @@ class _Body extends ConsumerWidget {
     final events = ref.watch(requestEventsProvider(r.id)).value;
     final workflow = r.workflowId == null ? null : ref.watch(workflowsProvider).value?[r.workflowId];
     final keys = r.shownKeys;
+    final mine = r.requesterId == me.id;
 
-    String person(String userId, {String? fallback}) {
-      if (userId == me.id) return 'You';
+    String person(String userId) {
+      if (userId == me.id) return 'you';
       final named = events
           ?.where((e) => e.actor == 'user:$userId' && e.actorDisplay.isNotEmpty)
           .map((e) => e.actorDisplay)
           .firstOrNull;
-      return named ?? fallback ?? 'User ${userId.length > 8 ? userId.substring(0, 8) : userId}';
+      return named ?? 'User ${userId.length > 8 ? userId.substring(0, 8) : userId}';
     }
 
     Widget fact(String label, Widget value) => Padding(
-      padding: const EdgeInsets.fromLTRB(Sb.pad, 6, Sb.pad, 6),
+      padding: const EdgeInsets.fromLTRB(Sb.pad, 5, Sb.pad, 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 108, child: Text(label, style: t.bodySmall)),
+          SizedBox(width: 92, child: Text(label, style: t.bodySmall)),
           Expanded(
             child: DefaultTextStyle(style: t.bodyMedium!, child: value),
           ),
@@ -88,123 +90,139 @@ class _Body extends ConsumerWidget {
     );
 
     final votes = r.approvals ?? const <Approval>[];
+    final completes = workflow != null && r.canDecide(me) && r.approveVotes + 1 >= workflow.needed;
+    final keyStyle = TextStyle(fontFamily: Sb.mono, fontSize: t.titleMedium!.fontSize! - 1);
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        // Who wants what, where: one sentence.
         Padding(
-          padding: const EdgeInsets.fromLTRB(Sb.pad, 16, Sb.pad, 4),
+          padding: const EdgeInsets.fromLTRB(Sb.pad, 18, Sb.pad, 0),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: mine ? 'You' : (r.requesterDisplay ?? 'Someone')),
+                TextSpan(text: mine || !r.isOpen ? ' asked to ' : ' wants to '),
+                TextSpan(text: verbOf(r.type)),
+                const TextSpan(text: ' '),
+                if (keys.length == 1)
+                  TextSpan(text: keys.first, style: keyStyle)
+                else
+                  TextSpan(text: keys.isEmpty ? 'all keys' : '${keys.length} keys'),
+                if (scope.project.isNotEmpty) TextSpan(text: ' in ${scope.project}'),
+              ],
+            ),
+            style: t.titleMedium!.copyWith(height: 1.35),
+          ),
+        ),
+        if (keys.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Sb.pad, 8, Sb.pad, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final k in keys) Text(k, style: t.bodyMedium!.merge(keyStyle))],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Sb.pad, 10, Sb.pad, 0),
           child: Row(
             children: [
+              if (scope.environment.isNotEmpty) ...[
+                EnvTag(scope.environment, prod: scope.prod),
+                const SizedBox(width: 10),
+              ],
               StatusWord(st.word, st.tone, hollow: st.hollow),
               const SizedBox(width: 10),
-              Text('${typeLabel(r.type)} · ${ago(r.createdAt)}', style: t.bodySmall),
+              Text(ago(r.createdAt), style: t.bodySmall),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Sb.pad, 6, Sb.pad, 0),
-          child: Text(
-            keys.isEmpty ? 'All keys' : keys.join(', '),
-            style: t.titleLarge!.copyWith(fontFamily: Sb.mono, fontSize: 18),
-          ),
-        ),
-        if (r.path.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Sb.pad, 4, Sb.pad, 0),
-            child: SelectableText(
-              r.path,
-              style: t.bodyMedium!.copyWith(fontFamily: Sb.mono, color: c.muted),
-            ),
-          ),
         if (r.status == 'rejected' && (r.rejectReason ?? '').isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Sb.pad, 12, Sb.pad, 0),
+            padding: const EdgeInsets.fromLTRB(Sb.pad, 14, Sb.pad, 0),
             child: Notice(tone: Tone.bad, title: 'Rejected', child: Text(r.rejectReason!)),
           ),
-        const SectionLabel('Details'),
-        fact('Requested by', Text(r.requesterId == me.id ? 'You' : (r.requesterDisplay ?? person(r.requesterId)))),
-        if (scope.project.isNotEmpty) fact('Project', Text(scope.project)),
-        if (scope.environment.isNotEmpty)
-          fact(
-            'Environment',
-            Align(
-              alignment: Alignment.centerLeft,
-              child: EnvTag(scope.environment, prod: scope.prod),
-            ),
+        if (mine && r.status == 'executed' && r.type == 'read')
+          const Padding(
+            padding: EdgeInsets.fromLTRB(Sb.pad, 14, Sb.pad, 0),
+            child: Notice(tone: Tone.ok, child: Text('Ready. Open it in the console to see the values.')),
           ),
-        if (r.isCrossTeam && (r.targetTeamName ?? '').isNotEmpty) fact('Supplied by', Text(r.targetTeamName!)),
-        if ((r.providerType ?? '').isNotEmpty) fact('Provider', Text(providerLabel(r.providerType))),
-        fact('Requested', Text(exactUtc(r.createdAt))),
         if (r.justification.isNotEmpty) ...[
           const SectionLabel('Why'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sb.pad),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: c.border, width: 3)),
-              ),
-              child: Text(r.justification, style: t.bodyMedium),
-            ),
+            child: Text(r.justification, style: t.bodyMedium),
           ),
         ],
-        const SectionLabel('Votes'),
-        if (!r.isCrossTeam && workflow != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Sb.pad, 0, Sb.pad, 6),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: '${r.approveVotes} of ${workflow.needed} approval${workflow.needed == 1 ? '' : 's'}'),
-                  TextSpan(
-                    text: ' · ${workflow.name}',
-                    style: TextStyle(color: c.muted),
-                  ),
-                  if (r.canDecide(me) && r.approveVotes + 1 >= workflow.needed)
-                    const TextSpan(text: '\nYour approval completes it, and the agent runs right away.'),
-                ],
-              ),
-              style: t.bodyMedium,
-            ),
+        const SectionLabel('Approvals'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Sb.pad, 0, Sb.pad, 4),
+          child: Text(
+            r.isCrossTeam
+                ? (r.requiresSecurityApproval ? 'Needs a source vote, then a security vote.' : 'Needs a source vote.')
+                : workflow == null
+                ? (votes.isEmpty ? 'No votes yet.' : '')
+                : '${r.approveVotes} of ${workflow.needed}${completes ? ' · yours completes it' : ''}',
+            style: t.bodyMedium,
           ),
-        if (r.isCrossTeam)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Sb.pad, 0, Sb.pad, 6),
-            child: Text(
-              r.requiresSecurityApproval ? 'Needs a source vote, then a security vote.' : 'Needs a source vote.',
-              style: t.bodyMedium,
-            ),
-          ),
-        if (votes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Sb.pad),
-            child: Text('No votes yet.', style: t.bodySmall),
-          ),
+        ),
         for (final v in votes)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Sb.pad, 6, Sb.pad, 6),
+            padding: const EdgeInsets.fromLTRB(Sb.pad, 6, Sb.pad, 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 StatusWord(
-                  '${v.decision == 'approve' ? 'Approved' : 'Rejected'} by ${person(v.approverId)}',
+                  '${v.decision == 'approve' ? 'Approved' : 'Rejected'} by ${person(v.approverId)} · ${ago(v.createdAt)}',
                   v.decision == 'approve' ? Tone.ok : Tone.bad,
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 15, top: 2),
-                  child: Text(
-                    (v.comment ?? '').isEmpty ? ago(v.createdAt) : '“${v.comment}” · ${ago(v.createdAt)}',
-                    style: t.bodySmall,
+                if ((v.comment ?? '').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 15, top: 2),
+                    child: Text(v.comment!, style: t.bodySmall),
                   ),
-                ),
               ],
             ),
           ),
-        if (events != null && events.isNotEmpty) ...[const SectionLabel('Trail'), for (final e in events) _EventRow(e)],
+        const SizedBox(height: 12),
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: Sb.pad),
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            shape: Border(top: BorderSide(color: c.rule)),
+            collapsedShape: Border(top: BorderSide(color: c.rule)),
+            title: Text('More details', style: t.bodyMedium),
+            children: [
+              if (r.path.isNotEmpty)
+                fact(
+                  'Secret',
+                  SelectableText(r.path, style: t.bodyMedium!.copyWith(fontFamily: Sb.mono, fontSize: 14)),
+                ),
+              if (r.isCrossTeam && (r.targetTeamName ?? '').isNotEmpty) fact('Supplied by', Text(r.targetTeamName!)),
+              if ((r.providerType ?? '').isNotEmpty) fact('Provider', Text(providerLabel(r.providerType))),
+              fact('Requested', Text(exactUtc(r.createdAt))),
+              if (workflow != null) fact('Workflow', Text(workflow.name)),
+              if (events != null && events.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                for (final e in events) _EventRow(e),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
 }
+
+/// The request type as a verb in a sentence.
+String verbOf(String type) => switch (type) {
+  'read' => 'read',
+  'patch' => 'update',
+  'cross_team' => 'get values for',
+  _ => type,
+};
 
 class _EventRow extends StatelessWidget {
   const _EventRow(this.e);
@@ -290,11 +308,11 @@ class _Decide extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: OutlinedButton(onPressed: () => decide(false), child: const Text('Reject…')),
+              child: OutlinedButton(onPressed: () => decide(false), child: const Text('Reject')),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: FilledButton(onPressed: () => decide(true), child: Text(r.isCrossTeam ? 'Verify…' : 'Approve…')),
+              child: FilledButton(onPressed: () => decide(true), child: Text(r.isCrossTeam ? 'Verify' : 'Approve')),
             ),
           ],
         ),

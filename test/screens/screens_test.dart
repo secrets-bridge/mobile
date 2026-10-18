@@ -13,15 +13,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:secrets_bridge_mobile/core/session/auth.dart';
 import 'package:secrets_bridge_mobile/core/session/me.dart';
 import 'package:secrets_bridge_mobile/core/theme/theme.dart';
-import 'package:secrets_bridge_mobile/features/agents/agents_screen.dart';
 import 'package:secrets_bridge_mobile/features/auth/login_screen.dart';
 import 'package:secrets_bridge_mobile/features/connect/connect_screen.dart';
-import 'package:secrets_bridge_mobile/features/inbox/inbox_screen.dart';
+import 'package:secrets_bridge_mobile/features/approve/approve_screen.dart';
 import 'package:secrets_bridge_mobile/features/requests/data.dart';
 import 'package:secrets_bridge_mobile/features/requests/models.dart';
 import 'package:secrets_bridge_mobile/features/requests/request_detail_screen.dart';
 import 'package:secrets_bridge_mobile/features/requests/requests_screen.dart';
-import 'package:secrets_bridge_mobile/features/settings/settings_screen.dart';
+import 'package:secrets_bridge_mobile/core/router.dart';
+import 'package:secrets_bridge_mobile/features/requests/new_request_screen.dart';
 
 const server = 'https://secrets-bridge.example.com';
 final now = DateTime.now().toUtc();
@@ -30,7 +30,7 @@ final me = Me(
   id: 'u-approver',
   email: 'approver@example.com',
   displayName: 'Dana Approver',
-  permissions: const {'secret.approve', 'secret.security.approve', 'audit.read', 'agent.list', 'agent.revoke'},
+  permissions: const {'secret.request', 'secret.approve', 'secret.security.approve', 'audit.read'},
   teams: const [],
   projects: const [
     MeProject(
@@ -140,38 +140,21 @@ final events = [
   ),
 ];
 
-final agents = [
-  Agent(
-    id: 'a1',
-    name: 'tenant-a-uat-agent',
-    status: 'active',
-    connection: 'vault-uat',
-    providerType: 'vault',
-    cluster: 'tenant-a-uat',
-    version: '0.9.2',
-    lastSeen: now.subtract(const Duration(seconds: 40)),
-    capabilities: const ['read', 'patch', 'discover'],
-    createdAt: now.subtract(const Duration(days: 30)),
-  ),
-  Agent(
-    id: 'a2',
-    name: 'tenant-b-prod-agent',
-    status: 'stale',
-    connection: 'aws-prod',
-    providerType: 'aws-sm',
-    cluster: 'tenant-b-prod',
-    lastSeen: now.subtract(const Duration(hours: 2)),
-    createdAt: now.subtract(const Duration(days: 60)),
-  ),
-  Agent(
-    id: 'a3',
-    name: 'legacy-agent',
-    status: 'revoked',
-    connection: 'vault-dev',
-    lastSeen: now.subtract(const Duration(days: 9)),
-    createdAt: now.subtract(const Duration(days: 200)),
-  ),
+final envSecrets = [
+  const SecretOption(ref: 'team-alpha/uat/db', provider: 'vault', keys: ['DB_PASSWORD', 'DB_USERNAME'], allKeys: false),
+  const SecretOption(ref: 'team-alpha/uat/payments-api', provider: 'vault', keys: [], allKeys: true),
 ];
+
+class _Router extends ConsumerWidget {
+  const _Router();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+    debugShowCheckedModeBanner: false,
+    theme: Theme.of(context),
+    routerConfig: ref.watch(routerProvider),
+  );
+}
 
 class _Auth extends AuthController {
   _Auth(this._s);
@@ -205,11 +188,14 @@ void main() {
   final screens = <String, (Widget, AuthState)>{
     'connect': (const ConnectScreen(), const AuthNeedsServer()),
     'login': (const LoginScreen(), const AuthSignedOut(server, notice: 'Your session ended. Sign in again.')),
-    'inbox': (const InboxScreen(), AuthSignedIn(server, me)),
+    'approve': (const ApproveScreen(), AuthSignedIn(server, me)),
     'requests': (const RequestsScreen(), AuthSignedIn(server, me)),
     'request': (const RequestDetailScreen(id: 'r2'), AuthSignedIn(server, me)),
-    'agents': (const AgentsScreen(), AuthSignedIn(server, me)),
-    'settings': (const SettingsScreen(), AuthSignedIn(server, me)),
+    'new': (const NewRequestScreen(), AuthSignedIn(server, me)),
+    // The whole app: tabs, then the form filled in, then the account sheet.
+    'home': (const _Router(), AuthSignedIn(server, me)),
+    'new-filled': (const NewRequestScreen(), AuthSignedIn(server, me)),
+    'account': (const ApproveScreen(), AuthSignedIn(server, me)),
   };
 
   for (final dark in [false, true]) {
@@ -244,7 +230,7 @@ void main() {
                   'wf': const Workflow(id: 'wf', name: 'Two approvers', minApprovers: 2, allowSelfApproval: false),
                 },
               ),
-              agentsProvider.overrideWith((ref) async => agents),
+              envSecretsProvider(('p-pay', 'e1')).overrideWith((ref) async => envSecrets),
             ],
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -254,8 +240,25 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (e.key == 'new-filled') {
+          await tester.tap(find.text('Choose a project'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Payments').last);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('uat'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('team-alpha/uat/db'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('DB_PASSWORD'));
+          await tester.enterText(find.byType(TextField).last, 'Debugging the nightly export job.');
+          await tester.pumpAndSettle();
+        }
+        if (e.key == 'account') {
+          await tester.tap(find.byTooltip('Account'));
+          await tester.pumpAndSettle();
+        }
         await expectLater(
-          find.byType(MaterialApp),
+          find.byType(MaterialApp).first,
           matchesGoldenFile('../../build/screens/${e.key}-${dark ? 'dark' : 'light'}.png'),
         );
       }, skip: skip != null);

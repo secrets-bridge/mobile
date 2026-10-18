@@ -1,64 +1,55 @@
-// The user's own requests: open ones first, closed ones on a tab.
+// The user's own requests, open ones first, and the way to ask for
+// access.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/session/auth.dart';
 import '../../core/widgets/widgets.dart';
+import '../account/account_button.dart';
 import 'data.dart';
 import 'request_tile.dart';
 
-class RequestsScreen extends ConsumerStatefulWidget {
+class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
 
   @override
-  ConsumerState<RequestsScreen> createState() => _RequestsScreenState();
-}
-
-class _RequestsScreenState extends ConsumerState<RequestsScreen> {
-  bool _open = true;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
     final mine = ref.watch(myRequestsProvider);
+    final canRequest = auth is AuthSignedIn && auth.me.can('secret.request');
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My requests'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: true, label: Text('Open')),
-                  ButtonSegment(value: false, label: Text('Closed')),
-                ],
-                selected: {_open},
-                onSelectionChanged: (s) => setState(() => _open = s.first),
-              ),
-            ),
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('My requests'), actions: const [AccountButton()]),
+      floatingActionButton: canRequest
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('Request access'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(myRequestsProvider.future),
         child: mine.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(myRequestsProvider), what: 'your requests'),
           data: (all) {
-            final rows = all.where((r) => r.isOpen == _open).toList();
-            if (rows.isEmpty) {
+            if (all.isEmpty) {
               return EmptyState(
-                title: _open ? 'No open requests' : 'No closed requests',
-                body: _open
-                    ? 'Ask for access in the console. Its progress shows up here.'
-                    : 'Requests you made that finished, were rejected or expired show up here.',
+                title: 'No requests yet',
+                body: canRequest ? 'Tap Request access to ask for a secret.' : null,
               );
             }
-            return ListView(children: [for (final r in rows) RequestTile(r, showNext: true)]);
+            final open = all.where((r) => r.isOpen).toList();
+            final closed = all.where((r) => !r.isOpen).toList();
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [
+                for (final r in open) RequestTile(r),
+                if (closed.isNotEmpty) ...[const SectionLabel('Closed'), for (final r in closed) RequestTile(r)],
+              ],
+            );
           },
         ),
       ),

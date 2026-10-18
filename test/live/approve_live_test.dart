@@ -6,14 +6,11 @@
 // Needs SB_LIVE_API, SB_LIVE_PASSWORD and SB_LIVE_TOTP (a command that
 // prints the approver's current TOTP code, e.g. "../_dev/totp.sh approver").
 
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:secrets_bridge_mobile/core/api/api_client.dart';
 import 'package:secrets_bridge_mobile/core/api/api_error.dart';
 import 'package:secrets_bridge_mobile/core/session/auth.dart';
-import 'package:secrets_bridge_mobile/core/session/me.dart';
 import 'package:secrets_bridge_mobile/core/session/session_store.dart';
 import 'package:secrets_bridge_mobile/features/requests/data.dart';
 import 'package:secrets_bridge_mobile/features/requests/models.dart';
@@ -32,23 +29,6 @@ class _SignedIn extends AuthController {
   final AuthState _state;
   @override
   AuthState build() => _state;
-}
-
-Future<({ApiClient api, String session, Me me})> signIn(String email) async {
-  final res = await ApiClient(serverUrl: liveApi!, session: () async => null).login(email, livePassword);
-  final api = ApiClient(serverUrl: liveApi!, session: () async => res.session);
-  final me = Me.fromJson(await api.get('/api/v1/users/me') as Map<String, dynamic>);
-  return (api: api, session: res.session, me: me);
-}
-
-final totpCommand = Platform.environment['SB_LIVE_TOTP'];
-
-Future<String> totp() async {
-  final parts = totpCommand!.split(' ');
-  final out = await Process.run(parts.first, parts.skip(1).toList());
-  final code = RegExp(r'\b\d{6}\b').firstMatch('${out.stdout}')?.group(0);
-  if (code == null) throw StateError('No TOTP code from "$totpCommand": ${out.stdout} ${out.stderr}');
-  return code;
 }
 
 void main() {

@@ -1,7 +1,9 @@
-// Reads for the inbox, the request list and the request page.
+// Reads for the approve list, the user's requests and the request page,
+// and sending a read request.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/session/auth.dart';
 import '../../core/session/me.dart';
@@ -140,3 +142,71 @@ final requestEventsProvider = FutureProvider.autoDispose.family<List<AuditEvent>
   return [for (final e in rows) AuditEvent.fromJson(e as Map<String, dynamic>)]
     ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
 });
+
+/// A secret the user may ask for in one environment, from
+/// GET /projects/:id/environments/:env_id/secrets (one row per allowed
+/// key; an empty key name means the binding allows every key).
+class SecretOption {
+  const SecretOption({required this.ref, required this.provider, required this.keys, required this.allKeys});
+  final String ref;
+  final String provider;
+
+  /// Allowed key names; empty when [allKeys].
+  final List<String> keys;
+  final bool allKeys;
+}
+
+/// Readable secrets for a project and environment id, grouped by ref.
+final envSecretsProvider = FutureProvider.autoDispose.family<List<SecretOption>, (String, String)>((ref, scope) async {
+  final api = ref.watch(apiProvider);
+  return readableSecrets(await api.get('/api/v1/projects/${scope.$1}/environments/${scope.$2}/secrets'));
+});
+
+/// Groups the per-key rows by ref and keeps the secrets a read is
+/// allowed on. Rows for one ref are merged, as the console's
+/// groupBoundSecrets does, so a read allowed on any row counts.
+List<SecretOption> readableSecrets(Object? rows) {
+  final keys = <String, Set<String>>{};
+  final all = <String>{};
+  final provider = <String, String>{};
+  final readable = <String>{};
+  for (final r in ((rows as List?) ?? const []).whereType<Map<String, dynamic>>()) {
+    final secretRef = (r['secret_ref'] as String?) ?? '';
+    if (secretRef.isEmpty) continue;
+    provider[secretRef] ??= (r['provider_type'] as String?) ?? '';
+    if (((r['allowed_ops'] as List?) ?? const []).contains('read')) readable.add(secretRef);
+    final k = (r['key_name'] as String?) ?? '';
+    k.isEmpty ? all.add(secretRef) : (keys[secretRef] ??= {}).add(k);
+  }
+  return [
+    for (final s in readable.toList()..sort())
+      SecretOption(
+        ref: s,
+        provider: provider[s]!,
+        keys: all.contains(s) ? const [] : (keys[s]!.toList()..sort()),
+        allKeys: all.contains(s),
+      ),
+  ];
+}
+
+/// POST /requests/read. [keys] null asks for every key. Returns the
+/// new request. Read requests carry no values; updates, which do, are
+/// made in the console.
+Future<AccessRequest> submitReadRequest(
+  ApiClient api, {
+  required String projectId,
+  required String environment,
+  required SecretOption secret,
+  required List<String>? keys,
+  required String justification,
+}) async {
+  final body = await api.post('/api/v1/requests/read', {
+    'project_id': projectId,
+    'environment': environment,
+    'target_provider_type': secret.provider,
+    'target_secret_ref': secret.ref,
+    'target_keys': ?keys,
+    'justification': justification,
+  });
+  return AccessRequest.fromJson(body as Map<String, dynamic>);
+}

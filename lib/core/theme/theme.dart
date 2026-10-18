@@ -135,6 +135,29 @@ ThemeData sbTheme(Brightness brightness) {
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: square),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+    // Choices (environment, keys): square, selected in the accent tint.
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Sb.radiusSm)),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.accent : c.border),
+      ),
+      color: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accentSoft : c.surface),
+      labelStyle: text.labelLarge!.copyWith(color: c.ink),
+      secondaryLabelStyle: text.labelLarge!.copyWith(color: c.accent),
+      checkmarkColor: c.accent,
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.accent,
+      foregroundColor: c.onAccent,
+      shape: square,
+      elevation: 1,
+      focusElevation: 1,
+      hoverElevation: 2,
+      highlightElevation: 2,
+      extendedTextStyle: text.labelLarge!.copyWith(fontSize: 15),
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: WidgetStatePropertyAll(square),

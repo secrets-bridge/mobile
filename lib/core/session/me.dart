@@ -26,6 +26,9 @@ class Me {
 
   bool can(String permission) => permissions.contains(permission);
 
+  /// Holds either approve permission, so the Approve tab applies.
+  bool get approves => can('secret.approve') || can('secret.security.approve');
+
   /// The name to show: display name, else the email.
   String get name => displayName.isNotEmpty ? displayName : email;
 
@@ -51,9 +54,12 @@ class MeTeam {
 }
 
 class MeProject {
-  const MeProject({required this.id, required this.name, this.environments = const []});
+  const MeProject({required this.id, required this.name, this.status = 'active', this.environments = const []});
   final String id;
   final String name;
+
+  /// active or archived.
+  final String status;
 
   /// Omitted by the api when the project has none.
   final List<MeEnvironment> environments;
@@ -61,6 +67,7 @@ class MeProject {
   factory MeProject.fromJson(Map<String, dynamic> j) => MeProject(
     id: j['id'] as String,
     name: j['name'] as String,
+    status: (j['status'] as String?) ?? 'active',
     environments: [
       for (final e in (j['environments'] as List?) ?? const []) MeEnvironment.fromJson(e as Map<String, dynamic>),
     ],
