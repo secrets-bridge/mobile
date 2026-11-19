@@ -53,7 +53,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           padding: const EdgeInsets.all(24),
           children: [
             const SizedBox(height: 32),
-            Text('Secrets Bridge', style: t.labelMedium!.copyWith(color: context.sb.accent, letterSpacing: 0.4)),
+            Text('Secrets Bridge', style: t.labelMedium!.copyWith(color: context.sb.accentInk, letterSpacing: 0.4)),
             const SizedBox(height: 8),
             Text('Connect to your control plane', style: t.headlineSmall),
             const SizedBox(height: 8),

@@ -64,7 +64,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 32),
-              Text('Secrets Bridge', style: t.labelMedium!.copyWith(color: context.sb.accent, letterSpacing: 0.4)),
+              Text('Secrets Bridge', style: t.labelMedium!.copyWith(color: context.sb.accentInk, letterSpacing: 0.4)),
               const SizedBox(height: 8),
               Text('Sign in', style: t.headlineSmall),
               const SizedBox(height: 6),
