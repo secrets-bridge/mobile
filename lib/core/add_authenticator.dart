@@ -55,6 +55,7 @@ class _AddAuthenticatorSheetState extends ConsumerState<_AddAuthenticatorSheet> 
   bool _dead = false;
   bool _busy = false;
   bool _openFailed = false;
+  bool _copied = false;
 
   @override
   void initState() {
@@ -76,6 +77,7 @@ class _AddAuthenticatorSheetState extends ConsumerState<_AddAuthenticatorSheet> 
       _error = null;
       _dead = false;
       _openFailed = false;
+      _copied = false;
       _code.clear();
     });
     final api = ref.read(apiProvider);
@@ -197,12 +199,11 @@ class _AddAuthenticatorSheetState extends ConsumerState<_AddAuthenticatorSheet> 
             icon: const Icon(Icons.copy_outlined),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: e.secret));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Key copied.')));
-              }
+              if (mounted) setState(() => _copied = true);
             },
           ),
         ]),
+        if (_copied) Text('Key copied.', style: t.bodySmall!.copyWith(color: c.accentInk)),
         const SizedBox(height: 16),
         Text('2. Enter the 6-digit code it shows.', style: t.titleSmall),
         const SizedBox(height: 8),
