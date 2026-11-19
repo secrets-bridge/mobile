@@ -174,7 +174,7 @@ class _AddAuthenticatorSheetState extends ConsumerState<_AddAuthenticatorSheet> 
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('1. Add Secrets Bridge to your authenticator app.', style: t.titleSmall),
         const SizedBox(height: 8),
-        FilledButton(onPressed: _busy ? null : _open, child: const Text('Open authenticator app')),
+        OutlinedButton(onPressed: _busy ? null : _open, child: const Text('Open authenticator app')),
         if (_openFailed) ...[
           const SizedBox(height: 8),
           const Notice(
