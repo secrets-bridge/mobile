@@ -3,13 +3,16 @@
 // `WWW-Authenticate: step-up`; the app then asks for a TOTP code,
 // verifies it, and runs the action once more.
 //
-// TOTP only for now. A user whose only factor is a passkey or security
-// key is sent to the console; device-key step-up comes with pairing.
+// TOTP only for now. Someone with no factor can add an authenticator
+// here (add_authenticator.dart). A user whose only factor is a passkey
+// or security key is sent to the console; device-key step-up comes with
+// pairing.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'add_authenticator.dart';
 import 'api/api_error.dart';
 import 'session/auth.dart';
 import 'theme/tokens.dart';
@@ -139,9 +142,24 @@ class _StepUpSheetState extends ConsumerState<_StepUpSheet> {
         child: Center(child: CircularProgressIndicator()),
       );
     } else if (factors.isEmpty) {
-      body = const Notice(
-        tone: Tone.warn,
-        child: Text('You have no second factor yet. Add an authenticator app in the console, then try again.'),
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Notice(
+            tone: Tone.warn,
+            child: Text('You have no second factor yet. Add an authenticator app, then come back to this.'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () async {
+              if (await addAuthenticator(context) && mounted) {
+                setState(() => _factors = null);
+                _loadFactors();
+              }
+            },
+            child: const Text('Add an authenticator'),
+          ),
+        ],
       );
     } else if (totp.isEmpty) {
       body = const Notice(

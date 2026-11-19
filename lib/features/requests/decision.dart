@@ -149,7 +149,7 @@ class _DecisionSheetState extends ConsumerState<_DecisionSheet> {
 /// The api's refusals in the console's words.
 String decisionError(ApiError e) {
   final m = e.message;
-  if (e.mfaEnrollmentRequired) return 'Voting needs a second factor. Add one in the console, then try again.';
+  if (e.mfaEnrollmentRequired) return 'Voting needs a second factor. Add an authenticator from your account (top right), then try again.';
   if (e.status == 403 && (m.contains('own request') || m.contains('self'))) {
     return 'You can\'t vote on your own request.';
   }

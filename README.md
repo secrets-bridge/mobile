@@ -2,7 +2,7 @@
 
 Two jobs: ask for access, and approve. The app has two tabs. **Approve** lists the requests waiting on your vote; you approve or reject behind a fresh second factor. **My requests** shows yours and has the form to ask to read a secret. Someone who can't approve sees only My requests.
 
-It never handles a secret value: it doesn't reveal, and it only sends read requests, since an update carries new values. Values, updates and all configuration stay in the console.
+It never handles a secret value: it doesn't reveal, and it only sends read requests, since an update carries new values. Values, updates and all configuration stay in the console. The one exception is adding an authenticator app (TOTP) for yourself, so approving never stops at "add one in the console".
 
 Status: early, local only. Sign-in is the api's local login (email and password) for now. Device pairing by QR from the console replaces it once the api supports it.
 

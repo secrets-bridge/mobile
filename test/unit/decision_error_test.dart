@@ -13,6 +13,7 @@ void main() {
     expect(decisionError(err(409, 'request is not pending')), contains('changed in the meantime'));
     expect(decisionError(err(410, 'request_expired', 'request_expired')), 'This request expired.');
     expect(decisionError(err(412, 'mfa_enrollment_required', 'mfa_enrollment_required')), contains('second factor'));
+    expect(decisionError(err(412, 'mfa_enrollment_required', 'mfa_enrollment_required')), isNot(contains('console')));
     expect(decisionError(err(500, 'internal server error')), '500: internal server error');
   });
 }
