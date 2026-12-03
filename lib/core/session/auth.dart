@@ -123,6 +123,14 @@ class AuthController extends Notifier<AuthState> {
     state = AuthSignedIn(url, await _fetchMe(url));
   }
 
+  /// Finishes a phone link (api#353): keeps the server and the session
+  /// the console handed over.
+  Future<void> signInLinked(String url, String token) async {
+    await _store.setServerUrl(url);
+    await _store.setSession(token);
+    state = AuthSignedIn(url, await _fetchMe(url));
+  }
+
   Future<void> refreshMe() async {
     final s = state;
     if (s is AuthSignedIn) state = AuthSignedIn(s.serverUrl, await _fetchMe(s.serverUrl));

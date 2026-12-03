@@ -62,6 +62,46 @@ class ApiClient {
     return (session: token, body: _asMap(res.data));
   }
 
+  /// POST /api/v1/auth/device/claim (api#353): the phone hands over the
+  /// one-time code it scanned and gets a match code and a poll token.
+  Future<({String pairingId, String matchCode, String pollToken})> claimDevice(
+    String code,
+    String name,
+    String platform,
+  ) async {
+    final res = await _raw(
+      'POST',
+      '/api/v1/auth/device/claim',
+      body: {'code': code, 'name': name, 'platform': platform},
+      auth: false,
+    );
+    _throwIfFailed(res, endedOn401: false);
+    final b = _asMap(res.data);
+    return (
+      pairingId: b['pairing_id'].toString(),
+      matchCode: b['match_code'].toString(),
+      pollToken: b['poll_token'].toString(),
+    );
+  }
+
+  /// POST /api/v1/auth/device/collect: null while the person hasn't
+  /// confirmed on the console, then the session token, once.
+  Future<String?> collectDevice(String pairingId, String pollToken) async {
+    final res = await _raw(
+      'POST',
+      '/api/v1/auth/device/collect',
+      body: {'pairing_id': pairingId, 'poll_token': pollToken},
+      auth: false,
+    );
+    if (res.statusCode == 202) return null;
+    _throwIfFailed(res, endedOn401: false);
+    final token = sessionFromSetCookie(res.headers.map['set-cookie']);
+    if (token == null) {
+      throw const ApiError(status: 200, message: 'Linked, but the control plane sent no session.');
+    }
+    return token;
+  }
+
   Future<dynamic> _send(String method, String path, {Map<String, dynamic>? query, Object? body}) async {
     final res = await _raw(method, path, query: query, body: body);
     _throwIfFailed(res, endedOn401: true);

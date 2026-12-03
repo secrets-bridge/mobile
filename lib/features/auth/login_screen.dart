@@ -1,9 +1,9 @@
-// Sign in with a local account (email and password). Single sign-on
-// accounts will connect by scanning a pairing code in the console once
-// the api supports it; until then this screen says so.
+// Sign in: scan a code from the console (api#353), or a local account
+// with email and password.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/session/auth.dart';
@@ -81,6 +81,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               if (notice != null) ...[const SizedBox(height: 8), Notice(tone: Tone.info, child: Text(notice))],
               const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _busy ? null : () => context.push('/link'),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan to sign in'),
+              ),
+              const SizedBox(height: 28),
+              Text('Or with a password', style: t.titleSmall),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _email,
                 enabled: !_busy,
@@ -112,12 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
               const SizedBox(height: 20),
-              FilledButton(onPressed: _busy ? null : _signIn, child: Text(_busy ? 'Signing in…' : 'Sign in')),
-              const SizedBox(height: 20),
-              Text(
-                'This signs in with a local account. Single sign-on accounts will connect by scanning a code in the console.',
-                style: t.bodySmall,
-              ),
+              OutlinedButton(onPressed: _busy ? null : _signIn, child: Text(_busy ? 'Signing in…' : 'Sign in')),
             ],
           ),
         ),

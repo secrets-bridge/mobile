@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/approve/approve_screen.dart';
+import '../features/auth/link_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/connect/connect_screen.dart';
 import '../features/requests/new_request_screen.dart';
@@ -27,10 +28,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       return switch (ref.read(authProvider)) {
         AuthBooting() => loc == '/boot' ? null : '/boot',
-        AuthNeedsServer() => loc == '/connect' ? null : '/connect',
-        AuthSignedOut() => loc == '/login' ? null : '/login',
+        AuthNeedsServer() => loc == '/connect' || loc == '/link' ? null : '/connect',
+        AuthSignedOut() => loc == '/login' || loc == '/link' ? null : '/login',
         AuthSignedIn(:final me) =>
-          const {'/boot', '/connect', '/login'}.contains(loc) || (loc == '/approve' && !me.approves)
+          const {'/boot', '/connect', '/login', '/link'}.contains(loc) || (loc == '/approve' && !me.approves)
               ? (me.approves ? '/approve' : '/requests')
               : null,
       };
@@ -39,6 +40,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/boot', builder: (_, _) => const _Boot()),
       GoRoute(path: '/connect', builder: (_, _) => const ConnectScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/link', builder: (_, _) => const LinkScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _Tabs(shell),
         branches: [
