@@ -82,7 +82,7 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       final link = b.rawValue == null ? null : LinkCode.parse(b.rawValue!);
       if (link != null) {
         _handled = true;
-        unawaited(_scanner.stop());
+        unawaited(_scanner.stop().catchError((Object _) {}));
         unawaited(_claim(link.server, link.code));
         return;
       }
@@ -162,7 +162,8 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       _failure = null;
       _stage = _Stage.scan;
     });
-    unawaited(_scanner.start());
+    // The scanner may already be running again; a second start is harmless.
+    unawaited(_scanner.start().catchError((Object _) {}));
   }
 
   @override
@@ -221,7 +222,7 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       const SizedBox(height: 16),
       OutlinedButton(
         onPressed: () {
-          unawaited(_scanner.stop());
+          unawaited(_scanner.stop().catchError((Object _) {}));
           setState(() => _stage = _Stage.type);
         },
         child: const Text('Type the code instead'),
