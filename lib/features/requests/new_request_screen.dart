@@ -182,7 +182,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
                       showCheckmark: false,
                       side: e.kind == 'prod' && e.name != _envName ? BorderSide(color: c.badLine) : null,
                       labelStyle: TextStyle(
-                        color: e.name == _envName ? c.accent : (e.kind == 'prod' ? c.bad : c.ink),
+                        color: e.name == _envName ? c.accentInk : (e.kind == 'prod' ? c.bad : c.ink),
                         fontWeight: e.kind == 'prod' ? FontWeight.w600 : FontWeight.w500,
                       ),
                       onSelected: (_) => setState(() {
@@ -266,7 +266,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
                           style: TextStyle(
                             fontFamily: Sb.mono,
                             fontSize: 13.5,
-                            color: _picked.contains(k) ? c.accent : c.ink,
+                            color: _picked.contains(k) ? c.accentInk : c.ink,
                           ),
                         ),
                         selected: _picked.contains(k),
