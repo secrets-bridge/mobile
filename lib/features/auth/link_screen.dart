@@ -43,10 +43,11 @@ class LinkScreen extends ConsumerStatefulWidget {
   ConsumerState<LinkScreen> createState() => _LinkScreenState();
 }
 
-enum _Stage { scan, type, waiting, failed }
+enum _Stage { start, scan, type, waiting, failed }
 
 class _LinkScreenState extends ConsumerState<LinkScreen> {
-  _Stage _stage = _Stage.scan;
+  // The camera only turns on when the person chooses to scan.
+  _Stage _stage = _Stage.start;
   final _server = TextEditingController();
   final _code = TextEditingController();
   final _scanner = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
@@ -170,23 +171,44 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
     unawaited(_scanner.start().catchError((Object _) {}));
   }
 
+  void _openCamera() {
+    setState(() {
+      _handled = false;
+      _stage = _Stage.scan;
+    });
+    unawaited(_scanner.start().catchError((Object _) {}));
+  }
+
+  void _toStart() {
+    _poll?.cancel();
+    unawaited(_scanner.stop().catchError((Object _) {}));
+    setState(() {
+      _handled = false;
+      _matchCode = null;
+      _failure = null;
+      _fieldError = null;
+      _stage = _Stage.start;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan to sign in'),
+        title: Text(_stage == _Stage.start ? 'Sign in' : 'Scan to sign in'),
         automaticallyImplyLeading: false,
-        // The scanner is the first screen, so there is often nothing to go
-        // back to. Typing the code goes back to the camera instead.
-        leading: _stage == _Stage.type
-            ? IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back to the camera', onPressed: _restart)
+        // This is the first screen, so there is often nothing to pop. The
+        // camera, typing and a failed attempt all go back to the start.
+        leading: const {_Stage.scan, _Stage.type, _Stage.failed}.contains(_stage)
+            ? IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back', onPressed: _toStart)
             : context.canPop()
             ? IconButton(icon: const Icon(Icons.close), tooltip: 'Cancel', onPressed: () => context.pop())
             : null,
       ),
       body: SafeArea(
         child: switch (_stage) {
+          _Stage.start => _start(t),
           _Stage.scan => _scan(t),
           _Stage.type => _type(t),
           _Stage.waiting => _waiting(t),
@@ -196,24 +218,50 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
     );
   }
 
-  Future<void> _passwordSignIn() async {
+  void _passwordSignIn() {
     final auth = ref.read(authProvider);
-    unawaited(_scanner.stop().catchError((Object _) {}));
-    await context.push(auth is AuthSignedOut ? '/login' : '/connect');
-    if (mounted && _stage == _Stage.scan && !_handled) unawaited(_scanner.start().catchError((Object _) {}));
+    context.push(auth is AuthSignedOut ? '/login' : '/connect');
   }
 
-  Widget _scan(TextTheme t) {
+  Widget _start(TextTheme t) {
     final auth = ref.watch(authProvider);
     final notice = auth is AuthSignedOut ? auth.notice : null;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        if (notice != null) ...[Notice(tone: Tone.info, child: Text(notice)), const SizedBox(height: 16)],
+        const SizedBox(height: 16),
+        Text('Secrets Bridge', style: t.labelMedium!.copyWith(color: context.sb.accentInk, letterSpacing: 0.4)),
+        const SizedBox(height: 8),
+        Text('Sign in from the console', style: t.headlineSmall),
+        const SizedBox(height: 8),
         Text(
-          'In the console, open Second factor, then Link a phone, and point the camera at the code.',
+          'On your computer, open the Secrets Bridge console, go to Second factor, then Link a phone. '
+          'It shows a QR code for this phone to scan.',
           style: t.bodyMedium!.copyWith(color: context.sb.muted),
         ),
+        if (notice != null) ...[const SizedBox(height: 16), Notice(tone: Tone.info, child: Text(notice))],
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: _openCamera,
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Scan QR code'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => setState(() => _stage = _Stage.type),
+          child: const Text('Type the code instead'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: _passwordSignIn, child: const Text('Sign in with a password')),
+      ],
+    );
+  }
+
+  Widget _scan(TextTheme t) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text('Point the camera at the QR code in the console.', style: t.bodyMedium!.copyWith(color: context.sb.muted)),
         const SizedBox(height: 16),
         AspectRatio(
           aspectRatio: 1,
@@ -245,8 +293,6 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
           },
           child: const Text('Type the code instead'),
         ),
-        const SizedBox(height: 8),
-        TextButton(onPressed: _passwordSignIn, child: const Text('Sign in with a password')),
       ],
     );
   }
