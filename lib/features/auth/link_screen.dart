@@ -139,7 +139,11 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       await ref.read(authProvider.notifier).signInLinked(url, session);
     } on ApiError catch (e) {
       _poll?.cancel();
-      _fail(e.status == 404 ? 'The link wasn\'t confirmed in time, or it was cancelled. Start again on the console.' : e.display);
+      _fail(
+        e.status == 404
+            ? 'The link wasn\'t confirmed in time, or it was cancelled. Start again on the console.'
+            : e.display,
+      );
     } finally {
       _collecting = false;
     }
@@ -172,11 +176,14 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Scan to sign in'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: 'Cancel',
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
+        automaticallyImplyLeading: false,
+        // The scanner is the first screen, so there is often nothing to go
+        // back to. Typing the code goes back to the camera instead.
+        leading: _stage == _Stage.type
+            ? IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back to the camera', onPressed: _restart)
+            : context.canPop()
+            ? IconButton(icon: const Icon(Icons.close), tooltip: 'Cancel', onPressed: () => context.pop())
+            : null,
       ),
       body: SafeArea(
         child: switch (_stage) {
@@ -189,46 +196,60 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
     );
   }
 
-  Widget _scan(TextTheme t) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text(
-        'In the console, open Second factor, then Link a phone, and point the camera at the code.',
-        style: t.bodyMedium!.copyWith(color: context.sb.muted),
-      ),
-      const SizedBox(height: 16),
-      AspectRatio(
-        aspectRatio: 1,
-        child: ClipRect(
-          child: _busy
-              ? const Center(child: CircularProgressIndicator())
-              : MobileScanner(
-                  controller: _scanner,
-                  onDetect: _onDetect,
-                  errorBuilder: (context, error) => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        error.errorCode == MobileScannerErrorCode.permissionDenied
-                            ? 'The app can\'t use the camera. Allow it in Settings, or type the code instead.'
-                            : 'The camera didn\'t start. Type the code instead.',
-                        textAlign: TextAlign.center,
+  Future<void> _passwordSignIn() async {
+    final auth = ref.read(authProvider);
+    unawaited(_scanner.stop().catchError((Object _) {}));
+    await context.push(auth is AuthSignedOut ? '/login' : '/connect');
+    if (mounted && _stage == _Stage.scan && !_handled) unawaited(_scanner.start().catchError((Object _) {}));
+  }
+
+  Widget _scan(TextTheme t) {
+    final auth = ref.watch(authProvider);
+    final notice = auth is AuthSignedOut ? auth.notice : null;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        if (notice != null) ...[Notice(tone: Tone.info, child: Text(notice)), const SizedBox(height: 16)],
+        Text(
+          'In the console, open Second factor, then Link a phone, and point the camera at the code.',
+          style: t.bodyMedium!.copyWith(color: context.sb.muted),
+        ),
+        const SizedBox(height: 16),
+        AspectRatio(
+          aspectRatio: 1,
+          child: ClipRect(
+            child: _busy
+                ? const Center(child: CircularProgressIndicator())
+                : MobileScanner(
+                    controller: _scanner,
+                    onDetect: _onDetect,
+                    errorBuilder: (context, error) => Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          error.errorCode == MobileScannerErrorCode.permissionDenied
+                              ? 'The app can\'t use the camera. Allow it in Settings, or type the code instead.'
+                              : 'The camera didn\'t start. Type the code instead.',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ),
-                ),
+          ),
         ),
-      ),
-      const SizedBox(height: 16),
-      OutlinedButton(
-        onPressed: () {
-          unawaited(_scanner.stop().catchError((Object _) {}));
-          setState(() => _stage = _Stage.type);
-        },
-        child: const Text('Type the code instead'),
-      ),
-    ],
-  );
+        const SizedBox(height: 16),
+        OutlinedButton(
+          onPressed: () {
+            unawaited(_scanner.stop().catchError((Object _) {}));
+            setState(() => _stage = _Stage.type);
+          },
+          child: const Text('Type the code instead'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: _passwordSignIn, child: const Text('Sign in with a password')),
+      ],
+    );
+  }
 
   Widget _type(TextTheme t) => ListView(
     padding: const EdgeInsets.all(24),

@@ -64,7 +64,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: _busy ? null : () => context.push('/link'),
+              onPressed: _busy ? null : () => (context.canPop() ? context.pop() : context.go('/link')),
               icon: const Icon(Icons.qr_code_scanner),
               label: const Text('Scan to sign in'),
             ),

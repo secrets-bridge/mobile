@@ -82,7 +82,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               if (notice != null) ...[const SizedBox(height: 8), Notice(tone: Tone.info, child: Text(notice))],
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: _busy ? null : () => context.push('/link'),
+                onPressed: _busy ? null : () => (context.canPop() ? context.pop() : context.go('/link')),
                 icon: const Icon(Icons.qr_code_scanner),
                 label: const Text('Scan to sign in'),
               ),

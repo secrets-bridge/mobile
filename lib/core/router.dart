@@ -28,8 +28,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       return switch (ref.read(authProvider)) {
         AuthBooting() => loc == '/boot' ? null : '/boot',
-        AuthNeedsServer() => loc == '/connect' || loc == '/link' ? null : '/connect',
-        AuthSignedOut() => loc == '/login' || loc == '/link' ? null : '/login',
+        // Scan to sign in is the front door; password sign-in sits one tap behind it.
+        AuthNeedsServer() => loc == '/connect' || loc == '/link' ? null : '/link',
+        AuthSignedOut() => loc == '/login' || loc == '/link' ? null : '/link',
         AuthSignedIn(:final me) =>
           const {'/boot', '/connect', '/login', '/link'}.contains(loc) || (loc == '/approve' && !me.approves)
               ? (me.approves ? '/approve' : '/requests')
