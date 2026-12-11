@@ -1,5 +1,5 @@
-// Routes, guarded by the auth state: no control plane → connect,
-// signed out → login, signed in → two tabs, Approve and My requests.
+// Routes, guarded by the auth state: not signed in → Scan to sign in
+// (QR only, ADR 0003), signed in → two tabs, Approve and My requests.
 // Someone who can't approve gets My requests alone, without tabs.
 
 import 'package:flutter/material.dart';
@@ -8,8 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import '../features/approve/approve_screen.dart';
 import '../features/auth/link_screen.dart';
-import '../features/auth/login_screen.dart';
-import '../features/connect/connect_screen.dart';
 import '../features/requests/new_request_screen.dart';
 import '../features/requests/request_detail_screen.dart';
 import '../features/requests/requests_screen.dart';
@@ -28,19 +26,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       return switch (ref.read(authProvider)) {
         AuthBooting() => loc == '/boot' ? null : '/boot',
-        // Scan to sign in is the front door; password sign-in sits one tap behind it.
-        AuthNeedsServer() => loc == '/connect' || loc == '/link' ? null : '/link',
-        AuthSignedOut() => loc == '/login' || loc == '/link' ? null : '/link',
+        // QR only (ADR 0003): no password or typed code on the phone.
+        AuthNeedsServer() || AuthSignedOut() => loc == '/link' ? null : '/link',
         AuthSignedIn(:final me) =>
-          const {'/boot', '/connect', '/login', '/link'}.contains(loc) || (loc == '/approve' && !me.approves)
+          const {'/boot', '/link'}.contains(loc) || (loc == '/approve' && !me.approves)
               ? (me.approves ? '/approve' : '/requests')
               : null,
       };
     },
     routes: [
       GoRoute(path: '/boot', builder: (_, _) => const _Boot()),
-      GoRoute(path: '/connect', builder: (_, _) => const ConnectScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/link', builder: (_, _) => const LinkScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _Tabs(shell),

@@ -13,8 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:secrets_bridge_mobile/core/session/auth.dart';
 import 'package:secrets_bridge_mobile/core/session/me.dart';
 import 'package:secrets_bridge_mobile/core/theme/theme.dart';
-import 'package:secrets_bridge_mobile/features/auth/login_screen.dart';
-import 'package:secrets_bridge_mobile/features/connect/connect_screen.dart';
+import 'package:secrets_bridge_mobile/features/auth/link_screen.dart';
 import 'package:secrets_bridge_mobile/features/approve/approve_screen.dart';
 import 'package:secrets_bridge_mobile/features/requests/data.dart';
 import 'package:secrets_bridge_mobile/features/requests/models.dart';
@@ -186,8 +185,8 @@ void main() {
   setUpAll(_loadFonts);
 
   final screens = <String, (Widget, AuthState)>{
-    'connect': (const ConnectScreen(), const AuthNeedsServer()),
-    'login': (const LoginScreen(), const AuthSignedOut(server, notice: 'Your session ended. Sign in again.')),
+    'signin': (const LinkScreen(), const AuthNeedsServer()),
+    'signin-ended': (const LinkScreen(), const AuthSignedOut(server, notice: 'Your session ended. Sign in again.')),
     'approve': (const ApproveScreen(), AuthSignedIn(server, me)),
     'requests': (const RequestsScreen(), AuthSignedIn(server, me)),
     'request': (const RequestDetailScreen(id: 'r2'), AuthSignedIn(server, me)),

@@ -43,34 +43,22 @@ class LinkScreen extends ConsumerStatefulWidget {
   ConsumerState<LinkScreen> createState() => _LinkScreenState();
 }
 
-enum _Stage { start, scan, type, waiting, failed }
+enum _Stage { start, scan, waiting, failed }
 
 class _LinkScreenState extends ConsumerState<LinkScreen> {
   // The camera only turns on when the person chooses to scan.
   _Stage _stage = _Stage.start;
-  final _server = TextEditingController();
-  final _code = TextEditingController();
   final _scanner = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
   String? _matchCode;
   String? _failure;
-  String? _fieldError;
   bool _busy = false;
   Timer? _poll;
   bool _handled = false;
 
   @override
-  void initState() {
-    super.initState();
-    final auth = ref.read(authProvider);
-    if (auth is AuthSignedOut) _server.text = Uri.parse(auth.serverUrl).host;
-  }
-
-  @override
   void dispose() {
     _poll?.cancel();
     _scanner.dispose();
-    _server.dispose();
-    _code.dispose();
     super.dispose();
   }
 
@@ -90,15 +78,6 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
     }
   }
 
-  Future<void> _claimTyped() async {
-    final n = normalizeServerUrl(_server.text);
-    if (n.url == null) {
-      setState(() => _fieldError = n.error);
-      return;
-    }
-    await _claim(n.url!, _code.text);
-  }
-
   Future<void> _claim(String rawServer, String code) async {
     final n = normalizeServerUrl(rawServer);
     if (n.url == null) {
@@ -106,10 +85,7 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       return;
     }
     final url = n.url!;
-    setState(() {
-      _busy = true;
-      _fieldError = null;
-    });
+    setState(() => _busy = true);
     try {
       final api = ApiClient(serverUrl: url, session: () async => null);
       final c = await api.claimDevice(code, _deviceName, _platform);
@@ -186,7 +162,6 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
       _handled = false;
       _matchCode = null;
       _failure = null;
-      _fieldError = null;
       _stage = _Stage.start;
     });
   }
@@ -200,7 +175,7 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
         automaticallyImplyLeading: false,
         // This is the first screen, so there is often nothing to pop. The
         // camera, typing and a failed attempt all go back to the start.
-        leading: const {_Stage.scan, _Stage.type, _Stage.failed}.contains(_stage)
+        leading: const {_Stage.scan, _Stage.failed}.contains(_stage)
             ? IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back', onPressed: _toStart)
             : context.canPop()
             ? IconButton(icon: const Icon(Icons.close), tooltip: 'Cancel', onPressed: () => context.pop())
@@ -210,17 +185,11 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
         child: switch (_stage) {
           _Stage.start => _start(t),
           _Stage.scan => _scan(t),
-          _Stage.type => _type(t),
           _Stage.waiting => _waiting(t),
           _Stage.failed => _failed(t),
         },
       ),
     );
-  }
-
-  void _passwordSignIn() {
-    final auth = ref.read(authProvider);
-    context.push(auth is AuthSignedOut ? '/login' : '/connect');
   }
 
   Widget _start(TextTheme t) {
@@ -246,13 +215,6 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
           icon: const Icon(Icons.qr_code_scanner),
           label: const Text('Scan QR code'),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => setState(() => _stage = _Stage.type),
-          child: const Text('Type the code instead'),
-        ),
-        const SizedBox(height: 8),
-        TextButton(onPressed: _passwordSignIn, child: const Text('Sign in with a password')),
       ],
     );
   }
@@ -276,8 +238,8 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
                         padding: const EdgeInsets.all(16),
                         child: Text(
                           error.errorCode == MobileScannerErrorCode.permissionDenied
-                              ? 'The app can\'t use the camera. Allow it in Settings, or type the code instead.'
-                              : 'The camera didn\'t start. Type the code instead.',
+                              ? 'The app can\'t use the camera. Allow camera access for Secrets Bridge in Settings, then try again.'
+                              : 'The camera didn\'t start. Go back and try again.',
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -285,48 +247,9 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
                   ),
           ),
         ),
-        const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed: () {
-            unawaited(_scanner.stop().catchError((Object _) {}));
-            setState(() => _stage = _Stage.type);
-          },
-          child: const Text('Type the code instead'),
-        ),
       ],
     );
   }
-
-  Widget _type(TextTheme t) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text(
-        'Under the QR code, choose "Can\'t scan?" to see the server and the code.',
-        style: t.bodyMedium!.copyWith(color: context.sb.muted),
-      ),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _server,
-        enabled: !_busy,
-        keyboardType: TextInputType.url,
-        autocorrect: false,
-        enableSuggestions: false,
-        decoration: InputDecoration(labelText: 'Server', errorText: _fieldError),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _code,
-        enabled: !_busy,
-        autocorrect: false,
-        enableSuggestions: false,
-        textCapitalization: TextCapitalization.characters,
-        decoration: const InputDecoration(labelText: 'Code', hintText: 'XXXX-XXXX'),
-        onSubmitted: (_) => _claimTyped(),
-      ),
-      const SizedBox(height: 20),
-      FilledButton(onPressed: _busy ? null : _claimTyped, child: Text(_busy ? 'Checking…' : 'Continue')),
-    ],
-  );
 
   Widget _waiting(TextTheme t) => ListView(
     padding: const EdgeInsets.all(24),
