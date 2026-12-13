@@ -196,10 +196,7 @@ class _Body extends ConsumerWidget {
             title: Text('More details', style: t.bodyMedium),
             children: [
               if (r.path.isNotEmpty)
-                fact(
-                  'Secret',
-                  Text(r.path, style: t.bodyMedium!.copyWith(fontFamily: Sb.mono, fontSize: 14)),
-                ),
+                fact('Secret', Text(r.path, style: t.bodyMedium!.copyWith(fontFamily: Sb.mono, fontSize: 14))),
               if (r.isCrossTeam && (r.targetTeamName ?? '').isNotEmpty) fact('Supplied by', Text(r.targetTeamName!)),
               if ((r.providerType ?? '').isNotEmpty) fact('Provider', Text(providerLabel(r.providerType))),
               fact('Requested', Text(exactUtc(r.createdAt))),
