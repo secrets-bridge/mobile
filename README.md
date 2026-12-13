@@ -4,7 +4,7 @@ One job: approve. The app lists the requests waiting on your vote and shows each
 
 It never handles a secret value: nothing to reveal, copy or send. Asking for access, adding a second factor and all configuration stay in the console. This follows ADR 0003 (guardrail G5).
 
-Sign-in is QR only: in the console, Mobile app, then Link a phone, and the app scans the code. No email or password on the phone.
+Sign-in is QR only: in the console, Profile, Security, then Link a phone, and the app scans the code. No email or password on the phone.
 
 Status: early, local only, a prototype of api#353.
 

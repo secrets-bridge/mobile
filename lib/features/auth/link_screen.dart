@@ -224,8 +224,11 @@ class _LinkScreenState extends ConsumerState<LinkScreen> {
               Text('To sign in', style: t.labelLarge!.copyWith(color: c.muted)),
               const SizedBox(height: 8),
               const _Steps([
-                ('Open the console on your computer', 'In the sidebar, at the bottom, choose Mobile app.'),
-                ('Click Link a phone', 'A QR code appears. It lasts 2 minutes.'),
+                (
+                  'Open your profile in the console',
+                  'On your computer: your name at the bottom of the sidebar, then Security.',
+                ),
+                ('Click Link a phone', 'Under Linked phones. A QR code appears; it lasts 2 minutes.'),
                 ('Scan it, then match the digits', 'Both screens show the same 4 digits. Confirm on the computer.'),
               ]),
             ],
