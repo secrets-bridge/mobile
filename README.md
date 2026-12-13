@@ -2,7 +2,7 @@
 
 One job: approve. The app lists the requests waiting on your vote and shows each one's details; you approve or reject behind a fresh second factor (an authenticator code). Someone who can't approve sees a note pointing to the console.
 
-It never handles a secret value: nothing to reveal, copy or send. Asking for access, adding a second factor and all configuration stay in the console. This follows ADR 0003 (guardrail G5).
+It never handles a secret value: nothing to reveal, copy or send. Asking for access, adding a second factor and all configuration stay in the console.
 
 Sign-in is QR only: in the console, Profile, Security, then Link a phone, and the app scans the code. No email or password on the phone.
 
@@ -16,7 +16,7 @@ flutter run -d linux                       # quickest loop, a desktop window
 flutter run -d <android-device-or-emulator>
 ```
 
-On first launch, enter your control plane's address, for example `secrets-bridge.example.com`. Debug builds also accept plain http to a local stack: `http://127.0.0.1:18081` from the desktop app, or `http://10.0.2.2:18081` from the Android emulator.
+The app opens on a sign-in screen. Tap Scan QR code and scan the code from the console (Profile, Security, Link a phone); the code carries the control plane's address, so there is nothing to type. Debug builds also accept a plain http address for a local stack, such as `http://127.0.0.1:18081` from the desktop app or `http://10.0.2.2:18081` from the Android emulator.
 
 ## Test
 
@@ -41,11 +41,12 @@ FLUTTER_ROOT=<flutter sdk> SB_SCREENS=1 flutter test test/screens --update-golde
 | `lib/core/api` | The api client: session cookie, error mapping (`{error}` and `{error_code, message}`), step-up detection |
 | `lib/core/session` | Session store in the platform keystore, the auth state and `/users/me` |
 | `lib/core/step_up.dart` | Fresh second factor (TOTP) when the api asks, then the action runs once more |
-| `lib/core/theme` | Brand tokens (IBM Plex, ultramarine, square corners), light and dark |
-| `lib/core/router.dart` | Routes guarded by the auth state; two tabs |
-| `lib/core/justification.dart` | The console's justification checks (length, looks like a value) |
+| `lib/core/theme` | The console's colours and type (IBM Plex, lime accent, square corners), light and dark |
+| `lib/core/router.dart` | Routes guarded by the auth state: sign-in, the inbox and a request's page |
+| `lib/core/widgets` | Shared widgets and the logo |
+| `lib/features/auth` | Sign-in: the start screen, the QR scanner and the 4-digit match code |
 | `lib/features/approve` | Requests waiting on your vote |
-| `lib/features/requests` | Your requests, the request form, the request page, voting |
+| `lib/features/requests` | A request's page, its history, and approve or reject |
 | `lib/features/account` | The account button in the top bar: who you are, sign out |
 
 ## Rules
@@ -55,6 +56,6 @@ FLUTTER_ROOT=<flutter sdk> SB_SCREENS=1 flutter test test/screens --update-golde
 - HTTPS only; plain http to localhost in debug builds only.
 - Screenshots and the recent-apps preview are blocked on Android.
 - No analytics or crash SDKs, and nothing fetched from third parties at runtime: fonts are bundled.
-- Keep it focused: two tabs, two-line rows (what, then who and where), one primary action per view, everything else under "More details".
+- Keep it focused: one inbox, two-line rows (what, then who and where), one primary action per view, everything else under "More details".
 - Follow the console's design rules: rows rather than cards, status as a square glyph plus the exact word, times in UTC on detail.
 - Model fields mirror the api's wire format (see `lib/features/requests/models.dart`); optional fields are absent, not null.
