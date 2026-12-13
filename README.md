@@ -1,10 +1,12 @@
 # Secrets Bridge mobile
 
-Two jobs: ask for access, and approve. The app has two tabs. **Approve** lists the requests waiting on your vote; you approve or reject behind a fresh second factor. **My requests** shows yours and has the form to ask to read a secret. Someone who can't approve sees only My requests.
+One job: approve. The app lists the requests waiting on your vote and shows each one's details; you approve or reject behind a fresh second factor (an authenticator code). Someone who can't approve sees a note pointing to the console.
 
-It never handles a secret value: it doesn't reveal, and it only sends read requests, since an update carries new values. Values, updates and all configuration stay in the console. The one exception is adding an authenticator app (TOTP) for yourself, so approving never stops at "add one in the console".
+It never handles a secret value: nothing to reveal, copy or send. Asking for access, adding a second factor and all configuration stay in the console. This follows ADR 0003 (guardrail G5).
 
-Status: early, local only. Sign-in is the api's local login (email and password) for now. Device pairing by QR from the console replaces it once the api supports it.
+Sign-in is QR only: in the console, Mobile app, then Link a phone, and the app scans the code. No email or password on the phone.
+
+Status: early, local only, a prototype of api#353.
 
 ## Run it
 
