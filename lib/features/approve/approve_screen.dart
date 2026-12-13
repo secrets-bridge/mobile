@@ -24,6 +24,12 @@ class ApproveScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(inboxProvider), what: 'your approvals'),
           data: (box) {
+            if (!box.approver) {
+              return const EmptyState(
+                title: 'Nothing for you here yet',
+                body: 'This app is for approvers. Ask for access, and follow your requests, in the console.',
+              );
+            }
             if (box.items.isEmpty) {
               return const EmptyState(title: 'Nothing to approve', body: 'Pull down to check again.');
             }

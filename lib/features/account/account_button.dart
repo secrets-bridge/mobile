@@ -1,10 +1,9 @@
 // The signed-in user, behind a button in the top bar: who you are,
-// which control plane, adding an authenticator, and sign out.
+// which control plane, and sign out.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/add_authenticator.dart';
 import '../../core/session/auth.dart';
 import '../../core/theme/tokens.dart';
 
@@ -73,16 +72,6 @@ class _AccountSheet extends ConsumerWidget {
               style: t.bodySmall!.copyWith(fontFamily: Sb.mono, color: c.muted),
             ),
             const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                final outer = nav.context;
-                nav.pop();
-                addAuthenticator(outer);
-              },
-              child: const Text('Add an authenticator'),
-            ),
-            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () {
                 Navigator.pop(context);

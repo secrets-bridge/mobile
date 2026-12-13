@@ -114,15 +114,6 @@ class AuthController extends Notifier<AuthState> {
     state = AuthSignedOut(url);
   }
 
-  Future<void> signIn(String email, String password) async {
-    final url = _serverUrl;
-    if (url == null) return;
-    final api = ApiClient(serverUrl: url, session: () async => null);
-    final res = await api.login(email, password);
-    await _store.setSession(res.session);
-    state = AuthSignedIn(url, await _fetchMe(url));
-  }
-
   /// Finishes a phone link (api#353): keeps the server and the session
   /// the console handed over.
   Future<void> signInLinked(String url, String token) async {

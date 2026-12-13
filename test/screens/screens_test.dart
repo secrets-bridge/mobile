@@ -18,9 +18,7 @@ import 'package:secrets_bridge_mobile/features/approve/approve_screen.dart';
 import 'package:secrets_bridge_mobile/features/requests/data.dart';
 import 'package:secrets_bridge_mobile/features/requests/models.dart';
 import 'package:secrets_bridge_mobile/features/requests/request_detail_screen.dart';
-import 'package:secrets_bridge_mobile/features/requests/requests_screen.dart';
 import 'package:secrets_bridge_mobile/core/router.dart';
-import 'package:secrets_bridge_mobile/features/requests/new_request_screen.dart';
 
 const server = 'https://secrets-bridge.example.com';
 final now = DateTime.now().toUtc();
@@ -139,11 +137,6 @@ final events = [
   ),
 ];
 
-final envSecrets = [
-  const SecretOption(ref: 'team-alpha/uat/db', provider: 'vault', keys: ['DB_PASSWORD', 'DB_USERNAME'], allKeys: false),
-  const SecretOption(ref: 'team-alpha/uat/payments-api', provider: 'vault', keys: [], allKeys: true),
-];
-
 class _Router extends ConsumerWidget {
   const _Router();
 
@@ -188,12 +181,9 @@ void main() {
     'signin': (const LinkScreen(), const AuthNeedsServer()),
     'signin-ended': (const LinkScreen(), const AuthSignedOut(server, notice: 'Your session ended. Sign in again.')),
     'approve': (const ApproveScreen(), AuthSignedIn(server, me)),
-    'requests': (const RequestsScreen(), AuthSignedIn(server, me)),
     'request': (const RequestDetailScreen(id: 'r2'), AuthSignedIn(server, me)),
-    'new': (const NewRequestScreen(), AuthSignedIn(server, me)),
-    // The whole app: tabs, then the form filled in, then the account sheet.
+    // The whole app, then the account sheet.
     'home': (const _Router(), AuthSignedIn(server, me)),
-    'new-filled': (const NewRequestScreen(), AuthSignedIn(server, me)),
     'account': (const ApproveScreen(), AuthSignedIn(server, me)),
   };
 
@@ -208,20 +198,6 @@ void main() {
             overrides: [
               authProvider.overrideWith(() => _Auth(e.value.$2)),
               inboxProvider.overrideWith((ref) async => Inbox(approver: true, items: inboxItems, truncated: false)),
-              myRequestsProvider.overrideWith(
-                (ref) async => [
-                  req('m1', status: 'approved', requester: me.id, age: const Duration(minutes: 8)),
-                  req(
-                    'm2',
-                    status: 'pending',
-                    requester: me.id,
-                    project: 'p-ana',
-                    env: 'staging',
-                    path: 'team-beta/staging/warehouse',
-                    keys: ['SERVICE_PASSWORD'],
-                  ),
-                ],
-              ),
               requestProvider('r2').overrideWith((ref) async => detail),
               requestEventsProvider('r2').overrideWith((ref) async => events),
               workflowsProvider.overrideWith(
@@ -229,7 +205,6 @@ void main() {
                   'wf': const Workflow(id: 'wf', name: 'Two approvers', minApprovers: 2, allowSelfApproval: false),
                 },
               ),
-              envSecretsProvider(('p-pay', 'e1')).overrideWith((ref) async => envSecrets),
             ],
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -239,19 +214,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        if (e.key == 'new-filled') {
-          await tester.tap(find.text('Choose a project'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Payments').last);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('uat'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('team-alpha/uat/db'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('DB_PASSWORD'));
-          await tester.enterText(find.byType(TextField).last, 'Debugging the nightly export job.');
-          await tester.pumpAndSettle();
-        }
         if (e.key == 'account') {
           await tester.tap(find.byTooltip('Account'));
           await tester.pumpAndSettle();
