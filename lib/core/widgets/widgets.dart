@@ -14,7 +14,7 @@ extension ToneColors on Tone {
     Tone.warn => c.warn,
     Tone.bad => c.bad,
     Tone.info => c.info,
-    Tone.accent => c.accent,
+    Tone.accent => c.accentInk,
     Tone.neutral => c.edge,
   };
   Color bg(SbColors c) => switch (this) {

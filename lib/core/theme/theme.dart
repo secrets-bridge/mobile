@@ -10,8 +10,9 @@ ThemeData sbTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? SbColors.dark : SbColors.light;
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: c.accent,
-    onPrimary: c.onAccent,
+    // Thin uses (cursor, focus, controls) take primary, so it is the ink accent.
+    primary: c.accentInk,
+    onPrimary: brightness == Brightness.dark ? c.onAccent : c.surface,
     primaryContainer: c.accentSoft,
     onPrimaryContainer: c.ink,
     secondary: c.info,
@@ -64,7 +65,7 @@ ThemeData sbTheme(Brightness brightness) {
     extensions: [c],
     dividerTheme: DividerThemeData(color: c.rule, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.surface,
+      backgroundColor: c.side,
       foregroundColor: c.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -73,11 +74,15 @@ ThemeData sbTheme(Brightness brightness) {
       shape: Border(bottom: BorderSide(color: c.border)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
+      backgroundColor: c.side,
       indicatorColor: c.accentSoft,
       surfaceTintColor: Colors.transparent,
       indicatorShape: square,
       labelTextStyle: WidgetStatePropertyAll(text.labelSmall!.copyWith(color: c.ink)),
+      // The current tab: ink accent on the soft tint; the rest muted.
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? c.accentInk : c.muted),
+      ),
     ),
     cardTheme: CardThemeData(
       color: c.surface,
@@ -93,7 +98,8 @@ ThemeData sbTheme(Brightness brightness) {
         backgroundColor: c.accent,
         foregroundColor: c.onAccent,
         minimumSize: const Size(64, 44),
-        shape: square,
+        // Lime on light needs an edge to stand off the page.
+        shape: square.copyWith(side: BorderSide(color: c.accentEdge)),
         textStyle: text.labelLarge,
       ),
     ),
@@ -107,14 +113,14 @@ ThemeData sbTheme(Brightness brightness) {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: c.accent, shape: square, textStyle: text.labelLarge),
+      style: TextButton.styleFrom(foregroundColor: c.accentInk, shape: square, textStyle: text.labelLarge),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface,
       border: edge,
       enabledBorder: edge,
-      focusedBorder: edge.copyWith(borderSide: BorderSide(color: c.accent, width: 2)),
+      focusedBorder: edge.copyWith(borderSide: BorderSide(color: c.accentInk, width: 2)),
       errorBorder: edge.copyWith(borderSide: BorderSide(color: c.bad)),
       focusedErrorBorder: edge.copyWith(borderSide: BorderSide(color: c.bad, width: 2)),
       labelStyle: text.bodyMedium!.copyWith(color: c.muted),
@@ -134,24 +140,24 @@ ThemeData sbTheme(Brightness brightness) {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Sb.radius))),
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: square),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accentInk, linearTrackColor: c.border, circularTrackColor: Colors.transparent),
     // Choices (environment, keys): square, selected in the accent tint.
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Sb.radiusSm)),
       side: WidgetStateBorderSide.resolveWith(
-        (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.accent : c.border),
+        (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.accentInk : c.border),
       ),
       color: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accentSoft : c.surface),
       labelStyle: text.labelLarge!.copyWith(color: c.ink),
-      secondaryLabelStyle: text.labelLarge!.copyWith(color: c.accent),
-      checkmarkColor: c.accent,
+      secondaryLabelStyle: text.labelLarge!.copyWith(color: c.accentInk),
+      checkmarkColor: c.accentInk,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: c.accent,
       foregroundColor: c.onAccent,
-      shape: square,
+      shape: square.copyWith(side: BorderSide(color: c.accentEdge)),
       elevation: 1,
       focusElevation: 1,
       hoverElevation: 2,
@@ -165,7 +171,7 @@ ThemeData sbTheme(Brightness brightness) {
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.accentSoft : c.surface,
         ),
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accent : c.ink),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accentInk : c.ink),
         textStyle: WidgetStatePropertyAll(text.labelLarge),
         visualDensity: VisualDensity.compact,
       ),

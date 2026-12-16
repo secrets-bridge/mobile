@@ -31,7 +31,7 @@ class AccountButton extends ConsumerWidget {
           ),
           child: Text(
             initials(auth.me.name),
-            style: Theme.of(context).textTheme.labelMedium!.copyWith(color: c.accent),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(color: c.accentInk),
           ),
         ),
       ),
