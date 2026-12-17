@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          # Keep in step with the Flutter version in the README.
+          flutter-version: "3.47.9"
+          channel: stable
+          cache: true
+      - name: install
+        run: flutter pub get
+      - name: format
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: analyze
+        run: flutter analyze
+      - name: unit tests
+        # test/live needs a running api and test/screens only writes
+        # PNGs for review (SB_SCREENS=1), so CI runs the unit tests.
+        run: flutter test test/unit
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          # Matches the JVM target in android/app/build.gradle.kts.
+          java-version: "17"
+          # Reuse Gradle downloads between runs, so a build doesn't fetch
+          # every plugin from Maven Central (which rate-limits runners).
+          cache: gradle
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.47.9"
+          channel: stable
+          cache: true
+      - name: build
+        # A debug APK proves the Android project still builds. Release
+        # signing is not set up in CI, and nothing is uploaded.
+        run: flutter build apk --debug
