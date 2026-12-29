@@ -12,7 +12,7 @@ ThemeData sbTheme(Brightness brightness) {
     brightness: brightness,
     // Thin uses (cursor, focus, controls) take primary, so it is the ink accent.
     primary: c.accentInk,
-    onPrimary: brightness == Brightness.dark ? c.onAccent : c.surface,
+    onPrimary: c.onAccentInk,
     primaryContainer: c.accentSoft,
     onPrimaryContainer: c.ink,
     secondary: c.info,
@@ -140,7 +140,11 @@ ThemeData sbTheme(Brightness brightness) {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Sb.radius))),
     ),
     dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent, shape: square),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accentInk, linearTrackColor: c.border, circularTrackColor: Colors.transparent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.accentInk,
+      linearTrackColor: c.border,
+      circularTrackColor: Colors.transparent,
+    ),
     // Choices (environment, keys): square, selected in the accent tint.
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Sb.radiusSm)),

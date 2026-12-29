@@ -8,6 +8,8 @@ Status: early, local only. Sign-in is the api's local login (email and password)
 
 ## Run it
 
+Needs Flutter 3.47.9 (stable), the version CI uses.
+
 ```bash
 flutter pub get
 flutter run -d linux                       # quickest loop, a desktop window
@@ -19,8 +21,12 @@ On first launch, enter your control plane's address, for example `secrets-bridge
 ## Test
 
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test test/unit
+flutter build apk --debug
+
+# CI runs the five commands above on every pull request.
 
 # Against a running local control plane (the dev seed users). These create
 # requests of their own and vote on them; never point them at a shared

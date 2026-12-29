@@ -6,7 +6,6 @@
 // Needs SB_LIVE_API, SB_LIVE_PASSWORD and SB_LIVE_TOTP (a command that
 // prints the approver's current TOTP code, e.g. "../_dev/totp.sh approver").
 
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secrets_bridge_mobile/core/api/api_error.dart';

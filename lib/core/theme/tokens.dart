@@ -1,6 +1,8 @@
-// Switchboard colours, the same values as the console's src/index.css.
-// Lime (`accent`) is a fill only, with `onAccent` on it. Anything thin
-// (text, borders, focus, progress) uses `accentInk`: olive on light,
+// Switchboard colours, the same values as the console's src/index.css,
+// except two that are this app's own: `sunken` (inset backgrounds; the
+// console has no such token) and `onAccentInk` (text on an `accentInk`
+// fill). Lime (`accent`) is a fill only, with `onAccent` on it. Anything
+// thin (text, borders, focus, progress) uses `accentInk`: olive on light,
 // where lime would disappear, and lime on dark. Status colours appear
 // only as a square glyph next to the status word.
 
@@ -22,6 +24,7 @@ class SbColors extends ThemeExtension<SbColors> {
     required this.accentInk,
     required this.accentEdge,
     required this.onAccent,
+    required this.onAccentInk,
     required this.accentSoft,
     required this.accentLine,
     required this.ok,
@@ -39,7 +42,7 @@ class SbColors extends ThemeExtension<SbColors> {
   });
 
   final Color bg, side, surface, sunken, ink, muted, border, rule, edge;
-  final Color accent, accentInk, accentEdge, onAccent, accentSoft, accentLine;
+  final Color accent, accentInk, accentEdge, onAccent, onAccentInk, accentSoft, accentLine;
   final Color ok, okBg, okLine, warn, warnBg, warnLine;
   final Color bad, badBg, badLine, info, infoBg, infoLine;
 
@@ -57,6 +60,7 @@ class SbColors extends ThemeExtension<SbColors> {
     accentInk: Color(0xFF4A6600),
     accentEdge: Color(0xFF7E9420),
     onAccent: Color(0xFF161614),
+    onAccentInk: Color(0xFFFFFFFF),
     accentSoft: Color(0xFFF1F8D6),
     accentLine: Color(0xFFB9CF6A),
     ok: Color(0xFF1F6FB8),
@@ -87,6 +91,7 @@ class SbColors extends ThemeExtension<SbColors> {
     accentInk: Color(0xFFD4F24C),
     accentEdge: Color(0x00000000),
     onAccent: Color(0xFF111110),
+    onAccentInk: Color(0xFF111110),
     accentSoft: Color(0xFF20260F),
     accentLine: Color(0xFF4B5A1A),
     ok: Color(0xFF72BBFF),
